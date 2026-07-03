@@ -29,6 +29,20 @@ class WriteTextFileTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(target.read_text(encoding="utf-8"), "hello")
 
 
+class ListReportFilesTest(unittest.IsolatedAsyncioTestCase):
+    async def test_list_report_files_under_workspace(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            daily_dir = root / "reports" / "daily"
+            daily_dir.mkdir(parents=True)
+            (daily_dir / "2026-06-16.md").write_text("hello", encoding="utf-8")
+            with patch.object(report_tool, "_PROJECT_ROOT", root):
+                raw = await report_tool.list_report_files(directory=str(daily_dir))
+            payload = json.loads(raw)
+            self.assertTrue(payload["success"], payload)
+            self.assertEqual(payload["count"], 1)
+
+
 class BuildDailyReportTest(unittest.IsolatedAsyncioTestCase):
     async def test_build_daily_work_report_writes_markdown(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

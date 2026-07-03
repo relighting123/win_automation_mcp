@@ -23,6 +23,21 @@ class WindowsSchedulerTest(unittest.TestCase):
         self.assertTrue(result["success"])
         self.assertEqual(result["task_name"], "chatRTD-DailySummary")
 
+    @patch.object(sched, "_run_schtasks")
+    @patch.object(sched, "is_windows_scheduler_available", return_value=True)
+    def test_list_tasks_strips_leading_backslash(self, _win: MagicMock, mock_run: MagicMock) -> None:
+        # 실제 schtasks /Query /FO CSV /NH 는 루트 작업 이름을 "\TaskName" 형태로 반환한다.
+        mock_run.return_value = MagicMock(
+            returncode=0,
+            stdout=(
+                '"\\chatRTD-DailySummary","7/4/2026 6:00:00 PM","Ready"\r\n'
+                '"\\SomeOtherTask","N/A","Ready"\r\n'
+            ),
+            stderr="",
+        )
+        tasks = sched.list_chatrtd_tasks()
+        self.assertEqual([t.name for t in tasks], ["chatRTD-DailySummary"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -80,7 +80,8 @@ def list_chatrtd_tasks() -> list[ScheduledTaskInfo]:
     for row in reader:
         if len(row) < 3:
             continue
-        name = row[0].strip().strip('"')
+        # schtasks는 루트 폴더의 작업 이름을 "\TaskName" 형태(선행 백슬래시)로 반환합니다.
+        name = row[0].strip().strip('"').lstrip("\\")
         if not name.startswith(TASK_PREFIX):
             continue
         next_run = row[1].strip().strip('"') if len(row) > 1 else ""
