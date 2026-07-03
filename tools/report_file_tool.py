@@ -12,7 +12,12 @@ from typing import Any, Optional, TYPE_CHECKING
 
 import yaml
 
-from core.file_path_policy import is_path_allowed, resolve_allowed_file, resolve_allowed_output_path
+from core.file_path_policy import (
+    get_allowed_file_roots,
+    is_path_allowed,
+    resolve_allowed_file,
+    resolve_allowed_output_path,
+)
 from core.report_paths import get_report_settings, parse_report_date
 
 if TYPE_CHECKING:
@@ -114,7 +119,7 @@ async def list_report_files(
         else:
             root = root.resolve()
 
-        if not is_path_allowed(root, workspace=_PROJECT_ROOT):
+        if not is_path_allowed(root, roots=get_allowed_file_roots(workspace=_PROJECT_ROOT)):
             raise ValueError(f"허용되지 않은 보고서 경로입니다: {root}")
 
         start = parse_report_date(start_date) if start_date else None
