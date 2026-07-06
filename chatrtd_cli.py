@@ -864,7 +864,17 @@ class ChatRTDCLI:
     # ── /skills ───────────────────────────────────────────────────────────────
 
     def _cmd_skills(self) -> None:
-        skills = [t for t in self.tools if "skill" in t["function"]["name"].lower()]
+        from tools.skill_tool import _load_skill_definitions
+
+        try:
+            skill_ids = set(_load_skill_definitions().keys())
+        except Exception:
+            skill_ids = set()
+
+        def _is_skill(tool_name: str) -> bool:
+            return tool_name.split("/", 1)[-1] in skill_ids
+
+        skills = [t for t in self.tools if _is_skill(t["function"]["name"])]
         if not skills:
             self.console.print(f"  [muted]no skills found — try /tools[/muted]\n")
             return
