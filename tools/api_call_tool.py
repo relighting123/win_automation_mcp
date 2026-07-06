@@ -158,7 +158,13 @@ async def http_request(
         )
 
 
+TOOLS = [
+    http_request,
+]
+
+
 def register_api_call_tools(mcp: "FastMCP") -> None:
     """HTTP API 호출 도구 등록."""
-    mcp.tool()(http_request)
-    logger.info("API 호출 도구 등록 완료: http_request")
+    for fn in TOOLS:
+        mcp.tool()(fn)
+    logger.info("API 호출 도구 등록 완료: %s", ", ".join(fn.__name__ for fn in TOOLS))

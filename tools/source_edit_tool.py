@@ -500,9 +500,15 @@ def replace_text_with_context(
         )
 
 
+TOOLS = [
+    find_text_in_file,
+    replace_text_in_file,
+    replace_text_with_context,
+]
+
+
 def register_source_edit_tools(mcp: "FastMCP") -> None:
     """소스 검색/치환 도구를 FastMCP 서버에 등록합니다."""
-    mcp.tool()(find_text_in_file)
-    mcp.tool()(replace_text_in_file)
-    mcp.tool()(replace_text_with_context)
-    logger.info("소스 편집 도구 등록 완료: find_text_in_file, replace_text_in_file, replace_text_with_context")
+    for fn in TOOLS:
+        mcp.tool()(fn)
+    logger.info("소스 편집 도구 등록 완료: %s", ", ".join(fn.__name__ for fn in TOOLS))

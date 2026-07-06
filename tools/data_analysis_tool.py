@@ -153,7 +153,13 @@ async def read_clipboard_as_dataframe(
         return _error_result(f"클립보드 DataFrame 변환 중 오류가 발생했습니다: {exc}")
 
 
+TOOLS = [
+    read_clipboard_as_dataframe,
+]
+
+
 def register_data_analysis_tools(mcp: Any) -> None:
     """데이터 분석 보조 도구 등록."""
-    mcp.tool()(read_clipboard_as_dataframe)
-    logger.info("데이터 분석 도구 등록 완료: read_clipboard_as_dataframe")
+    for fn in TOOLS:
+        mcp.tool()(fn)
+    logger.info("데이터 분석 도구 등록 완료: %s", ", ".join(fn.__name__ for fn in TOOLS))

@@ -252,7 +252,13 @@ async def build_weekly_report(
         return json.dumps({"success": False, "message": str(exc)}, ensure_ascii=False)
 
 
+TOOLS = [
+    build_daily_work_report,
+    build_weekly_report,
+]
+
+
 def register_daily_report_tools(mcp: "FastMCP") -> None:
-    mcp.tool()(build_daily_work_report)
-    mcp.tool()(build_weekly_report)
+    for fn in TOOLS:
+        mcp.tool()(fn)
     logger.info("일일/주간 보고서 도구 등록 완료")

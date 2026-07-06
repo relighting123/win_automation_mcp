@@ -157,8 +157,14 @@ async def list_report_files(
         return json.dumps({"success": False, "message": str(exc)}, ensure_ascii=False)
 
 
+TOOLS = [
+    write_text_file,
+    read_text_file,
+    list_report_files,
+]
+
+
 def register_report_file_tools(mcp: "FastMCP") -> None:
-    mcp.tool()(write_text_file)
-    mcp.tool()(read_text_file)
-    mcp.tool()(list_report_files)
+    for fn in TOOLS:
+        mcp.tool()(fn)
     logger.info("보고서 파일 도구 등록 완료")

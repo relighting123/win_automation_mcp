@@ -636,20 +636,26 @@ def click_app_by_rgb(
     return json.dumps(click_result.to_dict(), ensure_ascii=False)
 
 
+TOOLS = [
+    wait,
+    describe_current_state,
+    find_app_by_ocr,
+    type_app_text,
+    press_app_shortcut,
+    click_at_focus,
+    click_app_position,
+    click_app_by_keyword,
+    click_app_by_attr,
+    highlight_app_by_attr,
+    get_app_coords_by_attr,
+    find_app_by_rgb,
+    click_app_by_rgb,
+]
+
+
 def register_app_control_tools(mcp: "FastMCP") -> None:
     """애플리케이션 UI 제어 도구 등록"""
-    mcp.tool()(wait)
-    mcp.tool()(describe_current_state)
-    mcp.tool()(find_app_by_ocr)
-    mcp.tool()(type_app_text)
-    mcp.tool()(press_app_shortcut)
-    mcp.tool()(click_at_focus)
-    mcp.tool()(click_app_position)
-    mcp.tool()(click_app_by_keyword)
-    mcp.tool()(click_app_by_attr)
-    mcp.tool()(highlight_app_by_attr)
-    mcp.tool()(get_app_coords_by_attr)
-    mcp.tool()(find_app_by_rgb)
-    mcp.tool()(click_app_by_rgb)
+    for fn in TOOLS:
+        mcp.tool()(fn)
 
     logger.info("애플리케이션 제어 도구 등록 완료")
