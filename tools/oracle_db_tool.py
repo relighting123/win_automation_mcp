@@ -182,7 +182,13 @@ async def query_oracle_db(
         )
 
 
+TOOLS = [
+    query_oracle_db,
+]
+
+
 def register_oracle_db_tools(mcp: Any) -> None:
     """Oracle DB 조회 도구 등록."""
-    mcp.tool()(query_oracle_db)
-    logger.info("Oracle DB 도구 등록 완료: query_oracle_db")
+    for fn in TOOLS:
+        mcp.tool()(fn)
+    logger.info("Oracle DB 도구 등록 완료: %s", ", ".join(fn.__name__ for fn in TOOLS))

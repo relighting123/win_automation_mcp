@@ -409,6 +409,17 @@ async def generate_locators(window_type: Optional[str] = None) -> dict:
         }
 
 
+TOOLS = [
+    launch_application,
+    connect_to_application,
+    close_window,
+    close_application,
+    restart_application,
+    get_connection_status,
+    generate_locators,
+]
+
+
 def register_app_mgmt_tools(mcp: Any) -> None:
     """
     FastMCP 서버에 애플리케이션 관리 도구 등록
@@ -416,15 +427,10 @@ def register_app_mgmt_tools(mcp: Any) -> None:
     Args:
         mcp: FastMCP 서버 인스턴스
     """
-    mcp.tool()(launch_application)
-    mcp.tool()(connect_to_application)
-    mcp.tool()(close_window)
-    mcp.tool()(close_application)
-    mcp.tool()(restart_application)
-    mcp.tool()(get_connection_status)
-    mcp.tool()(generate_locators)
+    for fn in TOOLS:
+        mcp.tool()(fn)
 
     logger.info(
-        "애플리케이션 관리 도구 등록 완료: launch_application, connect_to_application, "
-        "close_window, close_application, restart_application, get_connection_status, generate_locators"
+        "애플리케이션 관리 도구 등록 완료: %s",
+        ", ".join(fn.__name__ for fn in TOOLS),
     )

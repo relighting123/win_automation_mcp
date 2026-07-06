@@ -2,69 +2,34 @@ from typing import Callable, Dict
 
 
 def get_skill_tool_registry() -> Dict[str, Callable]:
-    """SequenceSkill에서 사용할 MCP tool 호출 맵을 반환합니다."""
-    from tools.app_control_tool import (
-        click_app_by_attr,
-        click_app_by_keyword,
-        click_app_position,
-        click_at_focus,
-        find_app_by_ocr,
-        get_app_coords_by_attr,
-        highlight_app_by_attr,
-        press_app_shortcut,
-        type_app_text,
-        wait,
-    )
-    from tools.app_mgmt_tool import (
-        close_application,
-        close_window,
-        connect_to_application,
-        generate_locators,
-        get_connection_status,
-        launch_application,
-        restart_application,
-    )
-    from tools.data_analysis_tool import read_clipboard_as_dataframe
-    from tools.oracle_db_tool import query_oracle_db
-    from tools.source_edit_tool import find_text_in_file, replace_text_in_file
-    from tools.report_file_tool import list_report_files, read_text_file, write_text_file
-    from tools.daily_report_tool import build_daily_work_report, build_weekly_report
-    from tools.api_call_tool import http_request
+    """SequenceSkill에서 사용할 MCP tool 호출 맵을 반환합니다.
 
-    return {
-        # app_mgmt_tool
-        "launch_application": launch_application,
-        "connect_to_application": connect_to_application,
-        "close_window": close_window,
-        "close_application": close_application,
-        "restart_application": restart_application,
-        "get_connection_status": get_connection_status,
-        "generate_locators": generate_locators,
-        # app_control_tool
-        "find_app_by_ocr": find_app_by_ocr,
-        "type_app_text": type_app_text,
-        "press_app_shortcut": press_app_shortcut,
-        "click_at_focus": click_at_focus,
-        "right_click_at_focus": click_at_focus,
-        "click_app_position": click_app_position,
-        "click_app_by_keyword": click_app_by_keyword,
-        "click_app_by_attr": click_app_by_attr,
-        "highlight_app_by_attr": highlight_app_by_attr,
-        "get_app_coords_by_attr": get_app_coords_by_attr,
-        "wait": wait,
-        # data_analysis_tool
-        "read_clipboard_as_dataframe": read_clipboard_as_dataframe,
-        # source_edit_tool
-        "find_text_in_file": find_text_in_file,
-        "replace_text_in_file": replace_text_in_file,
-        # oracle_db_tool
-        "query_oracle_db": query_oracle_db,
-        # report tools
-        "write_text_file": write_text_file,
-        "read_text_file": read_text_file,
-        "list_report_files": list_report_files,
-        "build_daily_work_report": build_daily_work_report,
-        "build_weekly_report": build_weekly_report,
-        # api_call_tool
-        "http_request": http_request,
-    }
+    각 tools/*.py 모듈의 TOOLS 목록(= FastMCP에 등록되는 것과 동일한 목록)에서
+    직접 만들기 때문에, 새 도구를 TOOLS에 추가하기만 하면 여기에도 자동 반영됩니다.
+    """
+    from tools import (
+        api_call_tool,
+        app_control_tool,
+        app_mgmt_tool,
+        daily_report_tool,
+        data_analysis_tool,
+        oracle_db_tool,
+        report_file_tool,
+        source_edit_tool,
+    )
+
+    all_tools = [
+        *app_mgmt_tool.TOOLS,
+        *app_control_tool.TOOLS,
+        *data_analysis_tool.TOOLS,
+        *oracle_db_tool.TOOLS,
+        *source_edit_tool.TOOLS,
+        *report_file_tool.TOOLS,
+        *daily_report_tool.TOOLS,
+        *api_call_tool.TOOLS,
+    ]
+
+    registry: Dict[str, Callable] = {fn.__name__: fn for fn in all_tools}
+    # 하위 호환 별칭 (기존 skill.yaml이 이 이름을 참조할 수 있음)
+    registry["right_click_at_focus"] = app_control_tool.click_at_focus
+    return registry
