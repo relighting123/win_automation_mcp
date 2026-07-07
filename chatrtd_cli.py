@@ -123,8 +123,10 @@ HELP_TEXT = f"""
   [text]/clear[/text]             대화 기록 초기화
 
 [secondary]Tools & Skills[/secondary]
-  [text]/tools[/text]             사용 가능한 도구 목록
-  [text]/skills[/text]            스킬 목록
+  [text]/tools[/text]             사용 가능한 MCP 도구 목록
+  [text]/skills[/text]            등록된 스킬 목록 (사용 예 포함)
+  [text]/skill help[/text]        모든 스킬 사용법 출력
+  [text]/skill help <id>[/text]   특정 스킬 사용법 출력
   [text]/skill <id>[/text]        스킬 직접 실행  (/skill query_oracle_db sql=...)
 
 [secondary]Model Management[/secondary]
@@ -157,8 +159,9 @@ _SLASH_COMMANDS: list[tuple[str, str]] = [
     ("/quit",           "종료"),
     ("/clear",          "대화 기록 초기화"),
     ("/tools",          "사용 가능한 도구 목록"),
-    ("/skills",         "스킬 목록"),
+    ("/skills",         "스킬 목록 (사용 예 포함)"),
     ("/skill",          "스킬 직접 실행  (/skill <id>)"),
+    ("/skill help",     "모든 스킬 사용법"),
     ("/models",         "등록된 모델 목록"),
     ("/models add",     "모델 등록"),
     ("/models select",  "활성 모델 전환"),
@@ -679,9 +682,33 @@ class ChatRTDCLI:
                 break
 
     def _cmd_skill(self, parts: list[str]) -> None:
+        from core.skill_usage import format_all_skills_help, format_skill_help, list_skill_ids
+
         skill_id = parts[1] if len(parts) > 1 else ""
         if not skill_id:
-            self.console.print(f"  [err]usage:[/err] /skill <skill_id> [key=value ...]\n")
+            self.console.print(
+                "  [err]usage:[/err] /skill <skill_id> [key=value ...]\n"
+                "  [muted]도움말: /skill help  |  /skill help <id>  |  /skills[/muted]\n"
+            )
+            return
+
+        if skill_id.lower() == "help":
+            target = parts[2] if len(parts) > 2 else ""
+            self.console.print()
+            if target:
+                known = list_skill_ids()
+                if target not in known:
+                    self.console.print(
+                        f"  [err]unknown skill:[/err] {target}  "
+                        f"[muted](/skills 로 ID 확인)[/muted]\n"
+                    )
+                    return
+                self.console.print(f"  [muted]Skill Help[/muted]  [border]{'─' * 44}[/border]")
+                self.console.print(f"  {format_skill_help(target).replace(chr(10), chr(10) + '  ')}")
+            else:
+                self.console.print(f"  [muted]Skill Help[/muted]  [border]{'─' * 44}[/border]")
+                self.console.print(f"  {format_all_skills_help().replace(chr(10), chr(10) + '  ')}")
+            self.console.print()
             return
 
         args = parse_kv_args(parts[2:])
@@ -864,10 +891,10 @@ class ChatRTDCLI:
     # ── /skills ───────────────────────────────────────────────────────────────
 
     def _cmd_skills(self) -> None:
-        from tools.skill_tool import _load_skill_definitions
+        from core.skill_usage import get_skill_usage_summary, list_skill_ids
 
         try:
-            skill_ids = set(_load_skill_definitions().keys())
+            skill_ids = set(list_skill_ids())
         except Exception:
             skill_ids = set()
 
@@ -880,13 +907,18 @@ class ChatRTDCLI:
             return
         t = Table(show_header=True, header_style=f"bold {_C['muted']}",
                   border_style=_C["border"], show_edge=False, pad_edge=True)
-        t.add_column("skill", style=_C["secondary"], min_width=30)
-        t.add_column("description", style=_C["text"])
+        t.add_column("skill", style=_C["secondary"], min_width=24)
+        t.add_column("description", style=_C["text"], min_width=28)
+        t.add_column("usage", style=_C["muted"])
         for tool in skills:
             fn = tool["function"]
-            t.add_row(fn["name"], (fn.get("description") or "")[:72])
+            skill_name = fn["name"].split("/", 1)[-1]
+            usage = get_skill_usage_summary(skill_name)
+            t.add_row(skill_name, (fn.get("description") or "")[:48], usage[:56])
         self.console.print(t)
-        self.console.print()
+        self.console.print(
+            "  [muted]상세 사용법: /skill help <id>  |  전체: /skill help[/muted]\n"
+        )
 
     # ── /analyze ──────────────────────────────────────────────────────────────
 
