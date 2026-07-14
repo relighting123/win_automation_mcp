@@ -120,7 +120,8 @@ def register_all_tools() -> None:
     from tools.daily_report_tool import register_daily_report_tools
     from tools.api_call_tool import register_api_call_tools
     from tools.skill_tool import register_skill_tools
-    
+    from tools.analyze_tool import register_analyze_tools
+
     # 애플리케이션 관리 도구
     register_app_mgmt_tools(mcp)
     
@@ -145,7 +146,10 @@ def register_all_tools() -> None:
 
     # 고수준 Skill 기반 도구
     register_skill_tools(mcp)
-    
+
+    # LangGraph 자동화 그래프 도구
+    register_analyze_tools(mcp)
+
     logger.info("모든 도구 등록 완료")
 
 
