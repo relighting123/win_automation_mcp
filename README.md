@@ -1,7 +1,7 @@
-# chatRTD — Windows Automation Scheduler
+# win-automation-mcp
 
-Windows 프로그램을 자동화하는 MCP 기반 에이전트입니다.  
-`chatRTD` CLI를 실행하면 MCP 서버가 자동으로 시작되고, 자연어로 자동화를 지시할 수 있습니다.
+Windows 프로그램을 자동화하는 FastMCP 서버입니다.  
+MCP 클라이언트(Claude Desktop, Cursor, 자체 오케스트레이터 등)가 `http://localhost:8001/mcp`에 연결해 도구를 직접 호출합니다.
 
 ---
 
@@ -10,13 +10,12 @@ Windows 프로그램을 자동화하는 MCP 기반 에이전트입니다.
 1. [요구사항](#요구사항)
 2. [빠른 시작](#빠른-시작-5분)
 3. [설정 파일 상세 설명](#설정-파일-상세-설명)
-4. [chatRTD CLI 사용법](#chatrtd-cli-사용법)
-5. [스킬 사용법](#스킬-사용법)
-6. [자동화 그래프 (`/analyze`)](#자동화-그래프-analyze)
-7. [예약 실행 (`/schedule`)](#예약-실행-schedule)
-8. [아키텍처 개요](#아키텍처-개요)
-9. [MCP 서버 단독 실행](#mcp-서버-단독-실행)
-10. [라이선스](#라이선스)
+4. [스킬 사용법](#스킬-사용법)
+5. [자동화 그래프 (`analyze` 도구)](#자동화-그래프-analyze-도구)
+6. [예약 실행](#예약-실행)
+7. [아키텍처 개요](#아키텍처-개요)
+8. [MCP 서버 실행](#mcp-서버-실행)
+9. [라이선스](#라이선스)
 
 ---
 
@@ -28,7 +27,7 @@ Windows 프로그램을 자동화하는 MCP 기반 에이전트입니다.
 | OS | Windows 10 / 11 |
 | pip | 최신 버전 권장 |
 
-> **주의**: `pywinauto`, `winocr`는 Windows 전용입니다. Linux/macOS에서는 MCP 서버 실행 및 CLI 테스트만 가능합니다.
+> **주의**: `pywinauto`, `winocr`는 Windows 전용입니다. Linux/macOS에서는 MCP 서버 기동과 단위 테스트만 가능합니다.
 
 ---
 
@@ -84,34 +83,17 @@ OPENAI_BASE_URL=https://api.groq.com/openai/v1
 OPENAI_MODEL=mixtral-8x7b-32768
 ```
 
-또는 CLI에서 `/models add`로 등록할 수 있습니다.
-
-### 6단계 — chatRTD 실행
+### 6단계 — MCP 서버 실행
 
 ```bash
-chatRTD
+python mcp_server.py --transport http --host 127.0.0.1 --port 8001 --path /mcp
 ```
 
-MCP 서버가 자동으로 백그라운드에서 시작됩니다.
-
 ```
-┌─────────────────────────────────────────────────────────┐
-│       chatRTD   Automation Scheduler   v0.1.0          │
-│   Server : http://localhost:8001/mcp                    │
-│   Model  : (none)   /models add 로 등록하세요           │
-│   /help 도움말  |  Ctrl+C 종료                          │
-└─────────────────────────────────────────────────────────┘
-[task] >
+http://localhost:8001/mcp 에서 MCP 서버가 대기합니다.
 ```
 
-### 7단계 — 모델 등록 및 첫 실행
-
-```
-[task] > /models add groq --api-key sk-xxx --base-url https://api.groq.com/openai/v1 --model mixtral-8x7b-32768
-[task] > /models select groq
-[task] > /skills
-[task] > 메모장을 열어서 오늘 날짜를 입력해줘
-```
+이제 MCP 클라이언트(Claude Desktop, Cursor, 자체 오케스트레이터 등)를 `http://localhost:8001/mcp`에 연결해 도구를 직접 호출하면 됩니다.
 
 ---
 
@@ -191,43 +173,6 @@ OPENAI_API_KEY=sk-xxxxxxxx
 OPENAI_MODEL=mixtral-8x7b-32768
 ```
 
-### `~/.chatRTD/config.json` (CLI 전용)
-
-`/models add`로 등록한 모델과 MCP URL이 저장됩니다.
-
----
-
-## chatRTD CLI 사용법
-
-### 실행 옵션
-
-```bash
-chatRTD                            # 대화형 (저장된 모델 사용)
-chatRTD "메모장에 hello 써줘"      # 단일 명령 실행 후 종료
-chatRTD --no-server                # MCP 서버 자동 시작 안 함
-chatRTD --server-url http://...    # 이 세션만 MCP URL 변경
-chatRTD --model groq               # 이 세션만 모델 변경
-```
-
-### 슬래시 명령어
-
-| 명령어 | 설명 |
-|--------|------|
-| `/help` | 도움말 출력 |
-| `/exit`, `/quit` | 종료 |
-| `/clear` | 대화 초기화 |
-| `/tools` | 사용 가능한 MCP 도구 목록 |
-| `/skills` | 등록된 스킬 목록 (사용 예 포함) |
-| `/skill help` | 모든 스킬 사용법 출력 |
-| `/skill help <id>` | 특정 스킬 사용법 출력 |
-| `/skill <id> [key=value ...]` | 스킬 직접 실행 |
-| `/models` | 등록된 모델 목록 |
-| `/models add/select/remove` | 모델 등록·전환·삭제 |
-| `/analyze [모드] <작업>` | LangGraph 자동화 그래프 실행 |
-| `/schedule` | Windows 예약 작업 목록/등록 |
-| `/config` | MCP URL 등 설정 확인 |
-| `/files add/remove` | 파일 접근 허용 경로 관리 |
-
 ---
 
 ## 스킬 사용법
@@ -236,29 +181,25 @@ chatRTD --model groq               # 이 세션만 모델 변경
 
 ### 스킬 확인
 
-```
-[task] > /skills
-[task] > /skill help
-[task] > /skill help query_oracle_db
-```
+각 스킬은 스킬 ID와 동일한 이름의 MCP 도구로 등록됩니다. MCP 클라이언트의 tool-list 조회(`tools/list`)로 전체 목록과 인자 스키마를 확인할 수 있습니다.
 
 ### 폴더 기반 스킬 (`skills/<id>/skill.yaml`)
 
-| 스킬 ID | 설명 | CLI 사용 예 |
+| 스킬 ID | 설명 | MCP 도구 호출 예 |
 |---------|------|-------------|
-| `query_oracle_db` | Oracle SELECT 조회 | `/skill query_oracle_db sql="SELECT * FROM t WHERE ROWNUM <= 10"` |
-| `daily_work_summary` | 일일 업무 MD 보고서 생성 | `/skill daily_work_summary` |
-| `weekly_report` | 일일 보고서를 모아 주간 보고서 생성 | `/skill weekly_report` |
-| `demo_full_flow_tools` | 앱 실행→입력→클릭→종료 데모 | `/skill demo_full_flow_tools username=홍길동 confirm_keyword=확인` |
-| `demo_mixed_args` | 고정/AI 인자 혼합 데모 | `/skill demo_mixed_args interval=0.05 keyword=확인` |
+| `query_oracle_db` | Oracle SELECT 조회 | `query_oracle_db(sql="SELECT * FROM t WHERE ROWNUM <= 10")` |
+| `daily_work_summary` | 일일 업무 MD 보고서 생성 | `daily_work_summary()` |
+| `weekly_report` | 일일 보고서를 모아 주간 보고서 생성 | `weekly_report()` |
+| `demo_full_flow_tools` | 앱 실행→입력→클릭→종료 데모 | `demo_full_flow_tools(username="홍길동", confirm_keyword="확인")` |
+| `demo_mixed_args` | 고정/AI 인자 혼합 데모 | `demo_mixed_args(interval=0.05, keyword="확인")` |
 
 #### `query_oracle_db`
 
 사전 설정: `config/oracle_databases.yaml` 또는 `.env`의 Oracle 접속 정보
 
 ```
-/skill query_oracle_db sql="SELECT * FROM employees WHERE ROWNUM <= 10"
-/skill query_oracle_db sql="SELECT * FROM t WHERE id=:id" db=prd bind_params={"id": 1}
+query_oracle_db(sql="SELECT * FROM employees WHERE ROWNUM <= 10")
+query_oracle_db(sql="SELECT * FROM t WHERE id=:id", db="prd", bind_params={"id": 1})
 ```
 
 - `sql` (필수): SELECT/WITH 쿼리
@@ -273,8 +214,8 @@ chatRTD --model groq               # 이 세션만 모델 변경
 사전 설정: `skills/daily_work_summary/report_config.yaml`
 
 ```
-/skill daily_work_summary
-/skill daily_work_summary report_date=2026-06-16
+daily_work_summary()
+daily_work_summary(report_date="2026-06-16")
 ```
 
 출력: `reports/daily/YYYY-MM-DD.md`
@@ -286,8 +227,8 @@ chatRTD --model groq               # 이 세션만 모델 변경
 일일 보고서가 `reports/daily/`에 있어야 합니다.
 
 ```
-/skill weekly_report
-/skill weekly_report start_date=2026-06-10 end_date=2026-06-16
+weekly_report()
+weekly_report(start_date="2026-06-10", end_date="2026-06-16")
 ```
 
 출력: `reports/weekly/weekly_YYYY-MM-DD_YYYY-MM-DD.md`
@@ -298,12 +239,12 @@ chatRTD --model groq               # 이 세션만 모델 변경
 
 `config/skills.yaml`을 복사한 경우 추가로 등록됩니다.
 
-| 스킬 ID | 설명 | CLI 사용 예 |
+| 스킬 ID | 설명 | MCP 도구 호출 예 |
 |---------|------|-------------|
-| `demo_app_mgmt_tools` | 앱 실행/연결/종료 도구 데모 | `/skill demo_app_mgmt_tools` |
-| `demo_app_control_tools` | 클릭/OCR/입력 도구 데모 | `/skill demo_app_control_tools keyword=Save username=test` |
-| `analyze_copied_table` | Ctrl+C 복사 데이터를 DataFrame으로 분석 | `/skill analyze_copied_table` |
-| `open_guide_based_rule` | 가이드 기반 .rul 파일 실행 | `/skill open_guide_based_rule` |
+| `demo_app_mgmt_tools` | 앱 실행/연결/종료 도구 데모 | `demo_app_mgmt_tools()` |
+| `demo_app_control_tools` | 클릭/OCR/입력 도구 데모 | `demo_app_control_tools(keyword="Save", username="test")` |
+| `analyze_copied_table` | Ctrl+C 복사 데이터를 DataFrame으로 분석 | `analyze_copied_table()` |
+| `open_guide_based_rule` | 가이드 기반 .rul 파일 실행 | `open_guide_based_rule()` |
 
 ### 스킬 정의 방식
 
@@ -313,7 +254,7 @@ chatRTD --model groq               # 이 세션만 모델 변경
 skills/
   my_skill/
     skill.yaml    # 도구 시퀀스 정의
-    skill.md      # 사용법 문서 (CLI /skill help 에 반영)
+    skill.md      # 사용법 문서
 ```
 
 ```yaml
@@ -323,13 +264,13 @@ tools:
   - tool: launch_application
   - tool: type_app_text
     args:
-      text: { mode: "ai" }           # CLI에서 key=value 로 전달
+      text: { mode: "ai" }           # MCP 도구 호출 시 인자로 전달
       interval: { mode: "fixed", value: 0.03 }
 ```
 
 인자 `mode`:
 - `fixed`: YAML 값 고정
-- `ai`: CLI 인자 또는 LLM이 값 생성 (`/skill`, `/analyze`에서 사용)
+- `ai`: 도구 호출 인자 또는 LLM이 값 생성 (스킬 도구, `analyze` 도구에서 사용)
 
 **레거시: 단일 파일**
 
@@ -346,18 +287,18 @@ skills:
 
 ### 복합 자동화에서 스킬 사용
 
-단일 스킬이 아닌 여러 스킬을 조합할 때는 `/analyze`를 사용합니다.
+단일 스킬이 아닌 여러 스킬을 조합할 때는 `analyze` 도구를 사용합니다.
 
 ```
-/analyze semi 오늘 일일 보고서 생성해줘
-/analyze manual dev DB에서 직원 수 조회해줘
+analyze(query="오늘 일일 보고서 생성해줘", mode="semi")
+analyze(query="dev DB에서 직원 수 조회해줘", mode="manual")
 ```
 
 ---
 
-## 자동화 그래프 (`/analyze`)
+## 자동화 그래프 (`analyze` 도구)
 
-복잡한 다단계 자동화는 `/analyze`로 LangGraph 오케스트레이터를 호출합니다.
+복잡한 다단계 자동화는 `analyze` MCP 도구(`tools/analyze_tool.py`)로 LangGraph 오케스트레이터를 호출합니다. 내부적으로 `graph/automation_graph.py`의 `run_automation()`을 실행하며, 이 함수는 자기 자신(MCP 서버)에 다시 접속하는 MCP 클라이언트를 통해 다른 도구(스킬 등)를 호출합니다.
 
 ### 모드
 
@@ -370,15 +311,15 @@ skills:
 ### 사용 예
 
 ```
-/analyze 메모장 열어서 오늘 날짜 입력해줘
-/analyze semi 로그인 후 재무 분석 실행하고 결과보내기
-/analyze auto 상황을 판단해서 최적의 분석 방법으로 실행해줘
-/analyze manual dev DB에서 직원 목록 조회해줘
+analyze(query="메모장 열어서 오늘 날짜 입력해줘")
+analyze(query="로그인 후 재무 분석 실행하고 결과보내기", mode="semi")
+analyze(query="상황을 판단해서 최적의 분석 방법으로 실행해줘", mode="auto")
+analyze(query="dev DB에서 직원 목록 조회해줘", mode="manual")
 ```
 
 ### 실행 중 제어 오버레이 (Windows)
 
-`/analyze` 실행 시 대상 프로그램 상단에 제어 HUD가 표시됩니다.
+`analyze` 실행 시 대상 프로그램 상단에 제어 HUD가 표시됩니다.
 
 - **일시정지/재개**, **다음**(스킬 스킵), **중지**
 - `auto` / `semi` / `manual` 모든 모드에서 동작
@@ -393,34 +334,24 @@ query → plan → check_situation → extract → run → next/report
 
 ---
 
-## 예약 실행 (`/schedule`)
+## 예약 실행
 
-Windows 작업 스케줄러에 일일/주간 보고서 작업을 등록합니다.
-
-```
-/schedule add daily 18:00
-/schedule add weekly 18:30 FRI
-/schedule
-/schedule run daily
-/schedule remove chatRTD-DailySummary
-```
-
-Linux/macOS에서는 `scripts/run_daily_summary.py`, `scripts/run_weekly_report.py`를 cron으로 등록합니다.
+Windows 작업 스케줄러에 일일/주간 보고서 작업을 등록하는 로직은 `core/windows_scheduler.py`에 있습니다. 현재는 MCP 도구로 노출되어 있지 않으며, `scripts/run_daily_summary.py`, `scripts/run_weekly_report.py`를 Windows 작업 스케줄러 또는 (Linux/macOS의 경우) cron에 직접 등록해 사용합니다. MCP 도구로 노출하려면 `tools/analyze_tool.py`와 동일한 패턴으로 새 도구를 추가하면 됩니다.
 
 ---
 
 ## 아키텍처 개요
 
 ```
-chatRTD CLI (chatrtd_cli.py)
-    │  자연어 / /skill / /analyze
+MCP 클라이언트 (Claude Desktop, Cursor, 자체 오케스트레이터 등)
+    │  MCP Protocol
     ▼
 ┌──────────────────────────────────────────┐
 │           FastMCP Server (mcp_server.py) │
 │  ┌────────────────────────────────────┐  │
 │  │  Tools (tools/*.py)                │  │
 │  │  app_mgmt | app_control | oracle   │  │
-│  │  report | skill | api_call | ...   │  │
+│  │  report | skill | api_call | analyze │
 │  └────────────────────────────────────┘  │
 │                    │                     │
 │                    ▼                     │
@@ -440,15 +371,13 @@ chatRTD CLI (chatrtd_cli.py)
           Windows Application
 ```
 
-LangGraph (`graph/`)는 `/analyze` 시 스킬 계획·상황 판단·인자 추출을 담당합니다.
+LangGraph (`graph/`)는 `analyze` 도구 호출 시 스킬 계획·상황 판단·인자 추출을 담당합니다.
 
 ### 프로젝트 구조
 
 ```
 win_automation_mcp/
-├── chatrtd_cli.py            # chatRTD CLI 진입점
-├── mcp_server.py             # FastMCP 서버
-├── mcp_client.py             # MCP 클라이언트 shim
+├── mcp_server.py             # FastMCP 서버 진입점
 ├── pyproject.toml
 ├── requirements.txt
 │
@@ -470,7 +399,7 @@ win_automation_mcp/
 
 ---
 
-## MCP 서버 단독 실행
+## MCP 서버 실행
 
 ```bash
 python mcp_server.py --transport http --host 127.0.0.1 --port 8001 --path /mcp
@@ -478,7 +407,7 @@ python mcp_server.py --transport sse --port 8001 --reload
 python mcp_server.py --log-level DEBUG
 ```
 
-Claude Desktop, Cursor 등 MCP 클라이언트에서 `http://localhost:8001/mcp`로 연결할 수 있습니다.
+Claude Desktop, Cursor, 자체 오케스트레이터 등 MCP 클라이언트에서 `http://localhost:8001/mcp`로 연결할 수 있습니다.
 
 ---
 

@@ -3,16 +3,13 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "chatRTD-agent"
+name = "win-automation-mcp"
 version = "0.1.0"
 requires-python = ">=3.10"
-description = "chatRTD — Windows Automation Scheduler CLI"
-
-[project.scripts]
-chatRTD = "chatrtd_cli:main"
+description = "Windows Automation MCP Server"
 
 [tool.setuptools]
-py-modules = ["chatrtd_cli", "mcp_client", "mcp_server"]
+py-modules = ["mcp_server"]
 
 [tool.setuptools.packages.find]
 where = ["."]
